@@ -1,9 +1,6 @@
-version: '3.8'
-
 services:
-  # PostgreSQL Database
   postgres:
-    image: postgres:15-alpine
+    image: postgres:16-alpine
     container_name: instagram_autodm_db
     environment:
       POSTGRES_USER: autodm_user
@@ -14,30 +11,51 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U autodm_user"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U autodm_user -d instagram_autodm"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
-  # Instagram Auto-DM Application
   app:
     build: .
     container_name: instagram_autodm_app
     ports:
       - "8080:8080"
     environment:
+      APP_ENV: ${APP_ENV:-development}
       PORT: 8080
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
       DATABASE_URL: postgres://autodm_user:autodm_password@postgres:5432/instagram_autodm?sslmode=disable
-      VERIFY_TOKEN: ${VERIFY_TOKEN}
-      ACCESS_TOKEN: ${ACCESS_TOKEN}
-      IG_BUSINESS_ID: ${IG_BUSINESS_ID}
-      KEYWORDS: ${KEYWORDS}
-      DM_MESSAGE: ${DM_MESSAGE}
-      DM_DELAY: ${DM_DELAY:-1m}
-      MAX_RETRIES: ${MAX_RETRIES:-3}
+      JWT_SECRET: ${JWT_SECRET:-dev-local-jwt-secret-change-in-production}
+      TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:-}
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_REDIRECT_URI: ${META_REDIRECT_URI:-http://localhost:8080/api/oauth/meta/callback}
+      VERIFY_TOKEN: ${VERIFY_TOKEN:-dev-verify-token}
+      GRAPH_API_VERSION: ${GRAPH_API_VERSION:-v22.0}
+      WORKER_COUNT: ${WORKER_COUNT:-4}
+      DM_DELAY: ${DM_DELAY:-5s}
+      MAX_RETRIES: ${MAX_RETRIES:-4}
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-30}
+      ALLOW_UNSIGNED_WEBHOOKS: ${ALLOW_UNSIGNED_WEBHOOKS:-false}
+      ACCESS_TOKEN: ${ACCESS_TOKEN:-}
+      IG_BUSINESS_ID: ${IG_BUSINESS_ID:-}
+      KEYWORDS: ${KEYWORDS:-}
+      DM_MESSAGE: ${DM_MESSAGE:-}
     depends_on:
       postgres:
         condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    container_name: instagram_autodm_web
+    ports:
+      - "5173:80"
+    depends_on:
+      - app
     restart: unless-stopped
 
 volumes:

@@ -5,7 +5,6 @@
 # ===========================
 .env
 .env.local
-.env.example
 .env.production
 *.pem
 *.key
@@ -104,6 +103,7 @@ docker-compose.local.yml
 # Log files
 *.log
 logs/
+!web/src/features/logs/
 log/
 
 # Temporary files
@@ -126,6 +126,7 @@ backup/
 
 # PostgreSQL dumps
 *.sql
+!internal/db/sql/*.sql
 *.dump
 
 # ===========================
@@ -168,6 +169,7 @@ node_modules/
 npm-debug.log
 yarn-error.log
 package-lock.json
+!web/package-lock.json
 yarn.lock
 
 # ===========================
@@ -203,15 +205,3 @@ scratch/
 *.zip
 *.tar.gz
 *.rar
-
-cat > .env << 'EOF'
-PORT=8080
-DATABASE_URL=postgres://autodm_user:autodm_password@postgres:5432/instagram_autodm?sslmode=disable
-VERIFY_TOKEN=my_secure_random_token_12345
-ACCESS_TOKEN=your_instagram_access_token_here
-IG_BUSINESS_ID=your_instagram_business_id_here
-KEYWORDS=subscribe,download,freebies
-DM_MESSAGE=Thanks for your interest! 🎉 Download here: https://example.com/file.pdf
-DM_DELAY=1m
-MAX_RETRIES=3
-EOF
